@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>원자의 전자 배치</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a1a;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: #00cfff;
+            text-shadow: 0 0 10px #00cfff;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .element-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 10px;
+            border: 2px solid #00cfff44;
+            background: #111133;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .element-btn:hover {
+            background: #1a1a55;
+            border-color: #00cfff;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px #00cfff88;
+        }
+
+        .element-btn.active {
+            background: #003355;
+            border-color: #00cfff;
+            box-shadow: 0 0 15px #00cfffaa;
+        }
+
+        .element-btn .num {
+            font-size: 10px;
+            color: #aaa;
+        }
+
+        .element-btn .symbol {
+            font-size: 16px;
+            font-weight: bold;
+            color: #00cfff;
+        }
+
+        .element-btn .name {
+            font-size: 9px;
+            color: #ccc;
+        }
+
+        .main-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .atom-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+        }
+
+        .info-panel {
+            background: #111133;
+            border: 1px solid #00cfff44;
+            border-radius: 15px;
+            padding: 25px;
+            min-width: 280px;
+            max-width: 320px;
+        }
+
+        .info-panel h2 {
+            font-size: 22px;
+            color: #00cfff;
+            margin-bottom: 5px;
+        }
+
+        .info-panel .full-name {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ffffff11;
+            font-size: 14px;
+        }
+
+        .info-row .label {
+            color: #aaa;
+        }
+
+        .info-row .value {
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .electron-config {
+            margin-top: 20px;
+        }
+
+        .electron-config h3 {
+            color: #00cfff;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .shell-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .shell-label {
+            font-size: 13px;
+            color: #aaa;
+            width: 80px;
+        }
+
+        .electron-dots {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #aaddff, #0077ff);
+            box-shadow: 0 0 5px #0077ff;
+        }
+
+        .dot.empty {
+            background: #333;
+            box-shadow: none;
+        }
+
+        .charge-info {
+            margin-top: 20px;
+            padding: 12px;
+            background: #0a1a2a;
+            border-radius: 10px;
+            border: 1px solid #00cfff33;
+        }
+
+        .charge-info p {
+            font-size: 13px;
+            color: #ccc;
+            line-height: 1.8;
+        }
+
+        .charge-info span.plus {
+            color: #ff6666;
+            font-weight: bold;
+        }
+
+        .charge-info span.minus {
+            color: #66aaff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h1>⚛️ 원자의 전자 배치</h1>
+
+<div class="controls" id="elementButtons"></div>
+
+<div class="main-area">
+    <div class="atom-container">
+        <canvas id="atomCanvas" width="400" height="400"></canvas>
+    </div>
+    <div class="info-panel" id="infoPanel"></div>
+</div>
+
+<script>
+    const elements = [
+        { num: 1,  symbol: 'H',  name: '수소',     electrons: [1] },
+        { num: 2,  symbol: 'He', name: '헬륨',     electrons: [2] },
+        { num: 3,  symbol: 'Li', name: '리튬',     electrons: [2,1] },
+        { num: 4,  symbol: 'Be', name: '베릴륨',   electrons: [2,2] },
+        { num: 5,  symbol: 'B',  name: '붕소',     electrons: [2,3] },
+        { num: 6,  symbol: 'C',  name: '탄소',     electrons: [2,4] },
+        { num: 7,  symbol: 'N',  name: '질소',     electrons: [2,5] },
+        { num: 8,  symbol: 'O',  name: '산소',     electrons: [2,6] },
+        { num: 9,  symbol: 'F',  name: '플루오린', electrons: [2,7] },
+        { num: 10, symbol: 'Ne', name: '네온',     electrons: [2,8] },
+        { num: 11, symbol: 'Na', name: '나트륨',   electrons: [2,8,1] },
+        { num: 12, symbol: 'Mg', name: '마그네슘', electrons: [2,8,2] },
+        { num: 13, symbol: 'Al', name: '알루미늄', electrons: [2,8,3] },
+        { num: 14, symbol: 'Si', name: '규소',     electrons: [2,8,4] },
+        { num: 15, symbol: 'P',  name: '인',       electrons: [2,8,5] },
+        { num: 16, symbol: 'S',  name: '황',       electrons: [2,8,6] },
+        { num: 17, symbol: 'Cl', name: '염소',     electrons: [2,8,7] },
+        { num: 18, symbol: 'Ar', name: '아르곤',   electrons: [2,8,8] },
+        { num: 19, symbol: 'K',  name: '칼륨',     electrons: [2,8,8,1] },
+        { num: 20, symbol: 'Ca', name: '칼슘',     electrons: [2,8,8,2] },
+    ];
+
+    const shellMaxElectrons = [2, 8, 8, 8];
+    const shellNames = ['K (1번째)', 'L (2번째)', 'M (3번째)', 'N (4번째)'];
+    const shellRadii = [60, 110, 165, 220];
+    const shellColors = ['#00cfff', '#66ff99', '#ffcc00', '#ff6699'];
+
+    let currentElement = elements[0];
+    let animationId = null;
+    let electronAngles = [];
+    let time = 0;
+
+    // 버튼 생성
+    const btnContainer = document.getElementById('elementButtons');
+    elements.forEach(el => {
+        const btn = document.createElement('div');
+        btn.className = 'element-btn';
+        btn.innerHTML = `
+            <span class="num">${el.num}</span>
+            <span class="symbol">${el.symbol}</span>
+            <span class="name">${el.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.element-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectElement(el);
+        });
+        btnContainer.appendChild(btn);
+    });
+
+    function selectElement(el) {
+        currentElement = el;
+        electronAngles = el.electrons.map((count) => {
+            return Array.from({length: count}, (_, i) => (2 * Math.PI / count) * i);
+        });
+        updateInfoPanel(el);
+        if (animationId) cancelAnimationFrame(animationId);
+        animate();
+    }
+
+    function updateInfoPanel(el) {
+        const panel = document.getElementById('infoPanel');
+        const valenceElectrons = el.electrons[el.electrons.length - 1];
+
+        let shellRows = '';
+        el.electrons.forEach((count, i) => {
+            const dots = Array.from({length: shellMaxElectrons[i]}, (_, j) => {
+                return `<div class="dot ${j < count ? '' : 'empty'}"></div>`;
+            }).join('');
+            shellRows += `
+                <div class="shell-row">
+                    <span class="shell-label">${shellNames[i]}</span>
+                    <div class="electron-dots">${dots}</div>
+                    <span style="color:#aaa;font-size:12px;margin-left:5px;">(${count}개)</span>
+                </div>
+            `;
+        });
+
+        panel.innerHTML = `
+            <h2>${el.symbol} (${el.num}번)</h2>
+            <div class="full-name">${el.name}</div>
+
+            <div class="info-row">
+                <span class="label">⚛️ 원자 번호</span>
+                <span class="value">${el.num}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">🔴 양성자 수</span>
+                <span class="value">${el.num}개</span>
+            </div>
+            <div class="info-row">
+                <span class="label">🔵 전자 수</span>
+                <span class="value">${el.num}개</span>
+            </div>
+            <div class="info-row">
+                <span class="label">🌀 전자껍질 수</span>
+                <span class="value">${el.electrons.length}개</span>
+            </div>
+            <div class="info-row">
+                <span class="label">✨ 원자가 전자</span>
+                <span class="value">${valenceElectrons}개</span>
+            </div>
+
+            <div class="electron-config">
+                <h3>전자 배치</h3>
+                ${shellRows}
+            </div>
+
+            <div class="charge-info">
+                <p>핵전하: <span class="plus">+${el.num}</span><br>
+                전자 전하: <span class="minus">-${el.num}</span><br>
+                원자는 전기적으로 <strong>중성</strong>입니다.</p>
+            </div>
+        `;
+    }
+
+    function animate() {
+        const canvas = document.getElementById('atomCanvas');
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+
+        time += 0.012;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 배경 glow
+        const bgGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 200);
+        bgGrad.addColorStop(0, '#00003322');
+        bgGrad.addColorStop(1, 'transparent');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const el = currentElement;
+        const numShells = el.electrons.length;
+
+        // 전자껍질 궤도 그리기
+        for (let s = 0; s < numShells; s++) {
+            const r = shellRadii[s];
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+            ctx.strokeStyle = shellColors[s] + '44';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 껍질 레이블
+            ctx.fillStyle = shellColors[s] + 'aa';
+            ctx.font = '11px Segoe UI';
+            ctx.fillText(shellNames[s].split(' ')[0], cx + r + 4, cy - 4);
+        }
+
+        // 전자 그리기 (애니메이션)
+        for (let s = 0; s < numShells; s++) {
+            const r = shellRadii[s];
+            const count = el.electrons[s];
+            const speed = 0.5 / (s + 1);
+
+            for (let e = 0; e < count; e++) {
+                electronAngles[s][e] += speed * 0.03;
+                const angle = electronAngles[s][e];
+                const ex = cx + r * Math.cos(angle);
+                const ey = cy + r * Math.sin(angle);
+
+                // 전자 글로우 (파란색)
+                const grad = ctx.createRadialGradient(ex, ey, 0, ex, ey, 10);
+                grad.addColorStop(0, '#aaddff');
+                grad.addColorStop(0.4, '#0077ffcc');
+                grad.addColorStop(1, 'transparent');
+                ctx.beginPath();
+                ctx.arc(ex, ey, 10, 0, 2 * Math.PI);
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // 전자 본체 (파란색)
+                ctx.beginPath();
+                ctx.arc(ex, ey, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = '#0099ff';
+                ctx.fill();
+                ctx.strokeStyle = '#aaddff';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // 전자 꼬리 효과 (파란색)
+                for (let t = 1; t <= 5; t++) {
+                    const tailAngle = angle - speed * 0.03 * t * 3;
+                    const tx = cx + r * Math.cos(tailAngle);
+                    const ty = cy + r * Math.sin(tailAngle);
+                    ctx.beginPath();
+                    ctx.arc(tx, ty, 4 - t * 0.5, 0, 2 * Math.PI);
+                    ctx.fillStyle = `rgba(0,150,255,${0.3 - t * 0.05})`;
+                    ctx.fill();
+                }
+            }
+        }
+
+        // 핵 그리기
+        const nucleusR = 22 + Math.sin(time * 2) * 2;
+        const nucGrad = ctx.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, nucleusR);
+        nucGrad.addColorStop(0, '#ff9999');
+        nucGrad.addColorStop(0.5, '#cc0000');
+        nucGrad.addColorStop(1, '#880000');
+        ctx.beginPath();
+        ctx.arc(cx, cy, nucleusR, 0, 2 * Math.PI);
+        ctx.fillStyle = nucGrad;
+        ctx.fill();
+
+        // 핵 글로우
+        const glowGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 50);
+        glowGrad.addColorStop(0, '#ff000044');
+        glowGrad.addColorStop(1, 'transparent');
+        ctx.beginPath();
+        ctx.arc(cx, cy, 50, 0, 2 * Math.PI);
+        ctx.fillStyle = glowGrad;
+        ctx.fill();
+
+        // 핵전하 텍스트
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 11px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`+${el.num}`, cx, cy);
+
+        animationId = requestAnimationFrame(animate);
+    }
+
+    // 초기 선택
+    document.querySelectorAll('.element-btn')[0].classList.add('active');
+    selectElement(elements[0]);
+</script>
+</body>
+</html>
